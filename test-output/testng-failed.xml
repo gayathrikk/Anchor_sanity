@@ -3,25 +3,13 @@
 <suite name="Failed suite [Default suite]" guice-stage="DEVELOPMENT">
   <test thread-count="5" name="Default test(failed)">
     <classes>
-      <class name="anchor.sanity.Anchor_Page_Test">
+      <class name="anchor.sanity.Anchor_Links_HealthCheck">
         <methods>
-          <include name="verifyPageLoadAndTitle"/>
-          <include name="verifyCitationAndDOILink"/>
-          <include name="verifySpecimen3RowData"/>
-          <include name="verifyAnnotationLinks"/>
-          <include name="verifyAbstractSection"/>
-          <include name="verifyDatasetsTableHeaders"/>
-          <include name="verifyDatasetsTableRowCount"/>
-          <include name="setup"/>
-          <include name="verifyFooterSection"/>
-          <include name="verifyVolumeLinks"/>
-          <include name="verify3DVideoSectionPresence"/>
+          <include name="checkAllDatasetLinks"/>
           <include name="tearDown"/>
-          <include name="verifySpecimen2MidbrainRowData"/>
-          <include name="verifySpecimen1RowData"/>
-          <include name="verifySpecimen2RowData"/>
+          <include name="setup"/>
         </methods>
-      </class> <!-- anchor.sanity.Anchor_Page_Test -->
+      </class> <!-- anchor.sanity.Anchor_Links_HealthCheck -->
     </classes>
   </test> <!-- Default test(failed) -->
 </suite> <!-- Failed suite [Default suite] -->
