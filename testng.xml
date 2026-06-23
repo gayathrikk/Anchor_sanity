@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<suite name="AnchorSanity" verbose="1">
+  <test name="AnchorTests">
+    <classes>
+      <class name="anchor.sanity.Anchor_Page_Test"/>
+      <class name="anchor.sanity.Anchor_Links_HealthCheck"/>
+    </classes>
+  </test>
+</suite>
