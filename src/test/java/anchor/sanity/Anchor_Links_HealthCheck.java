@@ -23,7 +23,7 @@ import org.apache.hc.client5.http.classic.methods.HttpGet;
 import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
 import org.apache.hc.client5.http.impl.classic.HttpClients;
 import org.apache.hc.core5.http.ClassicHttpResponse;
-import org.apache.hc.core5.http.io.HttpClientResponseHandler;
+import org.apache.hc.core5.http.io.ResponseHandler;
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.chrome.ChromeOptions;
@@ -118,7 +118,7 @@ public class Anchor_Links_HealthCheck {
             for (String linkUrl : linkUrls) {
                 try {
                     HttpGet request = new HttpGet(linkUrl);
-                    HttpClientResponseHandler<Integer> handler = (ClassicHttpResponse response) -> response.getCode();
+                    ResponseHandler<Integer> handler = (ClassicHttpResponse response) -> response.getCode();
                     int statusCode = client.execute(request, handler);
 
                     if (statusCode >= 200 && statusCode < 400) {
