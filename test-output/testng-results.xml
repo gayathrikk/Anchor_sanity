@@ -1,25 +1,77 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<testng-results ignored="0" total="1" passed="1" failed="0" skipped="0">
+<testng-results ignored="0" total="14" passed="14" failed="0" skipped="0">
   <reporter-output>
   </reporter-output>
-  <suite started-at="2026-06-19T13:10:52 IST" name="Default suite" finished-at="2026-06-19T13:10:58 IST" duration-ms="5816">
+  <suite started-at="2026-06-24T10:24:59 IST" name="Default suite" finished-at="2026-06-24T10:25:39 IST" duration-ms="39721">
     <groups>
     </groups>
-    <test started-at="2026-06-19T13:10:52 IST" name="Default test" finished-at="2026-06-19T13:10:58 IST" duration-ms="5816">
-      <class name="anchor.sanity.Anchor_Links_HealthCheck">
-        <test-method is-config="true" signature="setup()[pri:0, instance:anchor.sanity.Anchor_Links_HealthCheck@75d3a5e0]" started-at="2026-06-19T13:10:53 IST" name="setup" finished-at="2026-06-19T13:10:55 IST" duration-ms="2345" status="PASS">
+    <test started-at="2026-06-24T10:24:59 IST" name="Default test" finished-at="2026-06-24T10:25:39 IST" duration-ms="39721">
+      <class name="anchor.sanity.Anchor_Page_Test">
+        <test-method is-config="true" signature="setup()[pri:0, instance:anchor.sanity.Anchor_Page_Test@1ca3b418]" started-at="2026-06-24T10:24:59 IST" name="setup" finished-at="2026-06-24T10:25:04 IST" duration-ms="4366" status="PASS">
           <reporter-output>
           </reporter-output>
         </test-method> <!-- setup -->
-        <test-method signature="checkAllDatasetLinks()[pri:1, instance:anchor.sanity.Anchor_Links_HealthCheck@75d3a5e0]" started-at="2026-06-19T13:10:55 IST" name="checkAllDatasetLinks" finished-at="2026-06-19T13:10:58 IST" duration-ms="3245" status="PASS">
+        <test-method signature="verifyPageLoadAndTitle()[pri:1, instance:anchor.sanity.Anchor_Page_Test@1ca3b418]" started-at="2026-06-24T10:25:04 IST" name="verifyPageLoadAndTitle" finished-at="2026-06-24T10:25:05 IST" duration-ms="1576" status="PASS">
           <reporter-output>
           </reporter-output>
-        </test-method> <!-- checkAllDatasetLinks -->
-        <test-method is-config="true" signature="tearDown()[pri:0, instance:anchor.sanity.Anchor_Links_HealthCheck@75d3a5e0]" started-at="2026-06-19T13:10:58 IST" name="tearDown" finished-at="2026-06-19T13:10:58 IST" duration-ms="189" status="PASS">
+        </test-method> <!-- verifyPageLoadAndTitle -->
+        <test-method signature="verifyAbstractSection()[pri:2, instance:anchor.sanity.Anchor_Page_Test@1ca3b418]" started-at="2026-06-24T10:25:05 IST" name="verifyAbstractSection" finished-at="2026-06-24T10:25:06 IST" duration-ms="226" status="PASS">
+          <reporter-output>
+          </reporter-output>
+        </test-method> <!-- verifyAbstractSection -->
+        <test-method signature="verifyCitationAndDOILink()[pri:3, instance:anchor.sanity.Anchor_Page_Test@1ca3b418]" started-at="2026-06-24T10:25:06 IST" name="verifyCitationAndDOILink" finished-at="2026-06-24T10:25:06 IST" duration-ms="83" status="PASS">
+          <reporter-output>
+          </reporter-output>
+        </test-method> <!-- verifyCitationAndDOILink -->
+        <test-method signature="verifyDatasetsTableHeaders()[pri:4, instance:anchor.sanity.Anchor_Page_Test@1ca3b418]" started-at="2026-06-24T10:25:06 IST" name="verifyDatasetsTableHeaders" finished-at="2026-06-24T10:25:06 IST" duration-ms="223" status="PASS">
+          <reporter-output>
+          </reporter-output>
+        </test-method> <!-- verifyDatasetsTableHeaders -->
+        <test-method signature="verifyDatasetsTableRowCount()[pri:5, instance:anchor.sanity.Anchor_Page_Test@1ca3b418]" started-at="2026-06-24T10:25:06 IST" name="verifyDatasetsTableRowCount" finished-at="2026-06-24T10:25:06 IST" duration-ms="47" status="PASS">
+          <reporter-output>
+          </reporter-output>
+        </test-method> <!-- verifyDatasetsTableRowCount -->
+        <test-method signature="verifySpecimen1RowData()[pri:6, instance:anchor.sanity.Anchor_Page_Test@1ca3b418]" started-at="2026-06-24T10:25:06 IST" name="verifySpecimen1RowData" finished-at="2026-06-24T10:25:06 IST" duration-ms="126" status="PASS">
+          <reporter-output>
+          </reporter-output>
+        </test-method> <!-- verifySpecimen1RowData -->
+        <test-method signature="verifySpecimen2RowData()[pri:7, instance:anchor.sanity.Anchor_Page_Test@1ca3b418]" started-at="2026-06-24T10:25:06 IST" name="verifySpecimen2RowData" finished-at="2026-06-24T10:25:06 IST" duration-ms="105" status="PASS">
+          <reporter-output>
+          </reporter-output>
+        </test-method> <!-- verifySpecimen2RowData -->
+        <test-method signature="verifySpecimen2MidbrainRowData()[pri:8, instance:anchor.sanity.Anchor_Page_Test@1ca3b418]" started-at="2026-06-24T10:25:06 IST" name="verifySpecimen2MidbrainRowData" finished-at="2026-06-24T10:25:06 IST" duration-ms="64" status="PASS">
+          <reporter-output>
+          </reporter-output>
+        </test-method> <!-- verifySpecimen2MidbrainRowData -->
+        <test-method signature="verifySpecimen3RowData()[pri:9, instance:anchor.sanity.Anchor_Page_Test@1ca3b418]" started-at="2026-06-24T10:25:06 IST" name="verifySpecimen3RowData" finished-at="2026-06-24T10:25:06 IST" duration-ms="55" status="PASS">
+          <reporter-output>
+          </reporter-output>
+        </test-method> <!-- verifySpecimen3RowData -->
+        <test-method signature="verifyAnnotationLinks()[pri:10, instance:anchor.sanity.Anchor_Page_Test@1ca3b418]" started-at="2026-06-24T10:25:06 IST" name="verifyAnnotationLinks" finished-at="2026-06-24T10:25:17 IST" duration-ms="10262" status="PASS">
+          <reporter-output>
+          </reporter-output>
+        </test-method> <!-- verifyAnnotationLinks -->
+        <test-method signature="verifyVolumeLinks()[pri:11, instance:anchor.sanity.Anchor_Page_Test@1ca3b418]" started-at="2026-06-24T10:25:17 IST" name="verifyVolumeLinks" finished-at="2026-06-24T10:25:34 IST" duration-ms="17625" status="PASS">
+          <reporter-output>
+          </reporter-output>
+        </test-method> <!-- verifyVolumeLinks -->
+        <test-method signature="verify3DVideoSectionPresence()[pri:12, instance:anchor.sanity.Anchor_Page_Test@1ca3b418]" started-at="2026-06-24T10:25:34 IST" name="verify3DVideoSectionPresence" finished-at="2026-06-24T10:25:35 IST" duration-ms="276" status="PASS">
+          <reporter-output>
+          </reporter-output>
+        </test-method> <!-- verify3DVideoSectionPresence -->
+        <test-method signature="verify3DVideoPlayback()[pri:13, instance:anchor.sanity.Anchor_Page_Test@1ca3b418]" started-at="2026-06-24T10:25:35 IST" name="verify3DVideoPlayback" finished-at="2026-06-24T10:25:39 IST" duration-ms="4296" status="PASS">
+          <reporter-output>
+          </reporter-output>
+        </test-method> <!-- verify3DVideoPlayback -->
+        <test-method signature="verifyFooterSection()[pri:14, instance:anchor.sanity.Anchor_Page_Test@1ca3b418]" started-at="2026-06-24T10:25:39 IST" name="verifyFooterSection" finished-at="2026-06-24T10:25:39 IST" duration-ms="121" status="PASS">
+          <reporter-output>
+          </reporter-output>
+        </test-method> <!-- verifyFooterSection -->
+        <test-method is-config="true" signature="tearDown()[pri:0, instance:anchor.sanity.Anchor_Page_Test@1ca3b418]" started-at="2026-06-24T10:25:39 IST" name="tearDown" finished-at="2026-06-24T10:25:39 IST" duration-ms="165" status="PASS">
           <reporter-output>
           </reporter-output>
         </test-method> <!-- tearDown -->
-      </class> <!-- anchor.sanity.Anchor_Links_HealthCheck -->
+      </class> <!-- anchor.sanity.Anchor_Page_Test -->
     </test> <!-- Default test -->
   </suite> <!-- Default suite -->
 </testng-results>
