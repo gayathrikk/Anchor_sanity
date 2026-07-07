@@ -30,7 +30,11 @@
             <version>${testng.version}</version>
             <scope>test</scope>
         </dependency>
-
+<dependency>
+    <groupId>com.microsoft.playwright</groupId>
+    <artifactId>playwright</artifactId>
+    <version>1.45.0</version>
+</dependency>
         <!-- ✅ Selenium — fixed to use property version 4.20.0 -->
         <dependency>
             <groupId>org.seleniumhq.selenium</groupId>
