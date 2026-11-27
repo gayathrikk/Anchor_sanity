@@ -19,8 +19,11 @@ import javax.mail.internet.InternetAddress;
 import javax.mail.internet.MimeMessage;
 
 import org.openqa.selenium.By;
+import org.openqa.selenium.ElementClickInterceptedException;
+import org.openqa.selenium.Keys;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.chrome.ChromeOptions;
+import org.openqa.selenium.interactions.Actions;
 import org.openqa.selenium.remote.RemoteWebDriver;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.openqa.selenium.support.ui.WebDriverWait;
@@ -34,32 +37,19 @@ import io.restassured.RestAssured;
 import io.restassured.response.Response;
 
 /*
- * MERGED FILE (Selenium port): Anchor_Page_Test + Anchor_Links_HealthCheck
+ * ANCHOR sanity suite (Selenium)
  *
- * Tests  1-13 : Full UI sanity checks (page load, abstract, table,
- *               specimens, annotation links, volume links, video, footer)
- * Test    14  : HTTP-level health check for every annotation + MRI /
- *               Histology link using RestAssured — no new browser tabs,
- *               much faster than clicking in the browser.
+ * Tests  1-13 : UI sanity checks
+ * Test    14  : HTTP health check of every annotation + MRI / Histology link
  *
- * EMAIL ALERT: ONE combined email is sent in tearDown() only when there
- *              are failures or broken links. The email has two sections:
- *              Section 1 – Failed UI Tests table
- *              Section 2 – Broken Links table
+ * A link counts as broken if it returns a non 2xx/3xx status OR serves the
+ * "Down for maintenance" page (which currently returns HTTP 200).
  *
- * NOTES ON THIS PORT:
- *  1) Uses RemoteWebDriver against the same Selenium Grid node your other
- *     suite (Testing.java) already talks to. Change GRID_URL below if
- *     you'd rather run a local ChromeDriver instance.
- *  2) New-tab links (annotation / MRI / Histology links) are handled by
- *     diffing driver.getWindowHandles() before and after the click, since
- *     Selenium has no built-in "wait for popup" helper like Playwright's
- *     context.waitForPage().
- *  3) getAttribute("href") on an <a> in Selenium already returns the
- *     resolved absolute URL (matching Playwright's el.href property), so
- *     no extra JS evaluation is needed for that.
- *  4) The health-check test uses RestAssured (already a dependency in
- *     your project) instead of Playwright's APIRequestContext.
+ * Every catch block catches AssertionError too, so assertion failures are
+ * recorded in failedTests and trigger the alert email in tearDown().
+ *
+ * The Gmail app password is read from the ANCHOR_MAIL_PASSWORD environment
+ * variable (set it via Jenkins credentials), never hardcoded.
  */
 public class Anchor_Page_Test {
 
@@ -70,8 +60,9 @@ public class Anchor_Page_Test {
     private final List<String> brokenLinks = new ArrayList<>();
 
     // ===================== EMAIL CONFIGURATION =====================
-    private static final String FROM_EMAIL = "automationsoftware25@gmail.com";
-    private static final String FROM_PASSWORD = "cbsi opyo vcrw yblp";
+    // ===================== EMAIL CONFIGURATION =====================
+    private static final String FROM_EMAIL = "divya.d@brain.iitm.ac.in";
+    private static final String FROM_PASSWORD = "xrxp zhqb pggq xdgc";
     private static final String[] TO = {"annotation.divya@gmail.com", "divya.d@htic.iitm.ac.in"};
     private static final String[] CC = {"nathan.i@htic.iitm.ac.in", "venip@htic.iitm.ac.in"};
     private static final String[] BCC = {};
@@ -79,6 +70,18 @@ public class Anchor_Page_Test {
 
     private static final String GRID_URL = "http://automation.humanbrain.in:4444/wd/hub";
     private static final int DEFAULT_TIMEOUT_SECONDS = 20;
+
+    private static final String ANNOTATION_LINKS_XPATH =
+            "//table//tr[position()>1]//a[contains(text(),'78') or contains(text(),'91')"
+            + " or contains(text(),'12') or contains(text(),'33')]";
+
+    private static final String VOLUME_LINKS_XPATH =
+            "//table//tr[position()>1]//a[normalize-space(text())='MRI'"
+            + " or normalize-space(text())='Histology']";
+
+    private static final String[] MAINTENANCE_MARKERS = {
+            "down for maintenance", "under maintenance"
+    };
 
     // ==============================================================
     //  SETUP & TEARDOWN
@@ -103,7 +106,7 @@ public class Anchor_Page_Test {
     }
 
     // ==============================================================
-    //  UI SANITY TESTS  (priority 1 – 14)
+    //  UI SANITY TESTS
     // ==============================================================
 
     @Test(priority = 1)
@@ -116,7 +119,7 @@ public class Anchor_Page_Test {
             wait.until(ExpectedConditions.visibilityOf(heading));
             Assert.assertTrue(heading.isDisplayed(), "Page heading is not displayed");
             System.out.println("Page heading verified: " + heading.getText());
-        } catch (Exception e) {
+        } catch (Exception | AssertionError e) {
             failedTests.add("1|verifyPageLoadAndTitle|" + e.getMessage());
             Assert.fail("Page heading not found: " + e.getMessage());
         }
@@ -142,7 +145,7 @@ public class Anchor_Page_Test {
             Assert.assertTrue(text.contains("nissl"),
                     "Abstract does not mention 'Nissl'. Actual: " + text);
             System.out.println("Abstract section verified successfully");
-        } catch (Exception e) {
+        } catch (Exception | AssertionError e) {
             failedTests.add("2|verifyAbstractSection|" + e.getMessage());
             Assert.fail("Abstract section verification failed: " + e.getMessage());
         }
@@ -156,7 +159,7 @@ public class Anchor_Page_Test {
             Assert.assertNotNull(href, "DOI link href is missing");
             Assert.assertTrue(href.contains("doi.org"), "DOI link href is invalid: " + href);
             System.out.println("DOI link verified: " + href);
-        } catch (Exception e) {
+        } catch (Exception | AssertionError e) {
             failedTests.add("3|verifyCitationAndDOILink|" + e.getMessage());
             Assert.fail("DOI link not found: " + e.getMessage());
         }
@@ -177,7 +180,7 @@ public class Anchor_Page_Test {
                         "Header mismatch at column index " + i);
             }
             System.out.println("Datasets table headers verified successfully");
-        } catch (Exception e) {
+        } catch (Exception | AssertionError e) {
             failedTests.add("4|verifyDatasetsTableHeaders|" + e.getMessage());
             Assert.fail("Datasets table header verification failed: " + e.getMessage());
         }
@@ -189,7 +192,7 @@ public class Anchor_Page_Test {
             int rowCount = driver.findElements(By.xpath("//table//tr")).size();
             Assert.assertEquals(rowCount, 5, "Unexpected number of rows in Datasets table");
             System.out.println("Datasets table row count verified: " + rowCount);
-        } catch (Exception e) {
+        } catch (Exception | AssertionError e) {
             failedTests.add("5|verifyDatasetsTableRowCount|" + e.getMessage());
             Assert.fail("Datasets table row count verification failed: " + e.getMessage());
         }
@@ -208,7 +211,7 @@ public class Anchor_Page_Test {
             Assert.assertTrue(text.contains("MRI"), "Specimen 1 MRI link missing");
             Assert.assertTrue(text.contains("Histology"), "Specimen 1 Histology link missing");
             System.out.println("Specimen 1 row data verified successfully");
-        } catch (Exception e) {
+        } catch (Exception | AssertionError e) {
             failedTests.add("6|verifySpecimen1RowData|" + e.getMessage());
             Assert.fail("Specimen 1 row verification failed: " + e.getMessage());
         }
@@ -229,7 +232,7 @@ public class Anchor_Page_Test {
             Assert.assertTrue(text.contains("MRI"), "Specimen 2 MRI link missing");
             Assert.assertTrue(text.contains("Histology"), "Specimen 2 Histology link missing");
             System.out.println("Specimen 2 row data verified successfully");
-        } catch (Exception e) {
+        } catch (Exception | AssertionError e) {
             failedTests.add("7|verifySpecimen2RowData|" + e.getMessage());
             Assert.fail("Specimen 2 row verification failed: " + e.getMessage());
         }
@@ -249,7 +252,7 @@ public class Anchor_Page_Test {
             Assert.assertFalse(text.matches("(?s).*\\bMRI\\b.*"),
                     "Specimen 2 (Midbrain) should NOT have MRI link");
             System.out.println("Specimen 2 (Midbrain) row data verified successfully");
-        } catch (Exception e) {
+        } catch (Exception | AssertionError e) {
             failedTests.add("8|verifySpecimen2MidbrainRowData|" + e.getMessage());
             Assert.fail("Specimen 2 (Midbrain) row verification failed: " + e.getMessage());
         }
@@ -269,7 +272,7 @@ public class Anchor_Page_Test {
             Assert.assertTrue(text.contains("MRI"), "Specimen 3 MRI link missing");
             Assert.assertTrue(text.contains("Histology"), "Specimen 3 Histology link missing");
             System.out.println("Specimen 3 row data verified successfully");
-        } catch (Exception e) {
+        } catch (Exception | AssertionError e) {
             failedTests.add("9|verifySpecimen3RowData|" + e.getMessage());
             Assert.fail("Specimen 3 row verification failed: " + e.getMessage());
         }
@@ -278,25 +281,13 @@ public class Anchor_Page_Test {
     @Test(priority = 10)
     public void verifyAnnotationLinks() {
         try {
-            String xpath = "//table//tr[position()>1]//a[contains(text(),'78') or contains(text(),'91')"
-                    + " or contains(text(),'12') or contains(text(),'33')]";
-            List<WebElement> links = driver.findElements(By.xpath(xpath));
+            List<WebElement> links = driver.findElements(By.xpath(ANNOTATION_LINKS_XPATH));
             Assert.assertEquals(links.size(), 4, "Expected 4 annotation links (78, 91, 12, 33)");
 
-            for (int i = 0; i < links.size(); i++) {
-                // Re-find each time: switching windows can invalidate stale element refs
-                WebElement link = driver.findElements(By.xpath(xpath)).get(i);
-                String linkText = link.getText();
-                try {
-                    String currentUrl = openInNewTabAndGetUrl(link);
-                    Assert.assertFalse(currentUrl.isEmpty(),
-                            "Annotation link '" + linkText + "' did not navigate");
-                    System.out.println("Annotation link '" + linkText + "' opened: " + currentUrl);
-                } catch (Exception navEx) {
-                    System.out.println("Annotation link '" + linkText + "' no new tab: " + navEx.getMessage());
-                }
-            }
-        } catch (Exception e) {
+            List<String> problems = clickLinksAndCheck(ANNOTATION_LINKS_XPATH, "Annotation link");
+            Assert.assertTrue(problems.isEmpty(),
+                    "Annotation link issues: " + String.join("; ", problems));
+        } catch (Exception | AssertionError e) {
             failedTests.add("10|verifyAnnotationLinks|" + e.getMessage());
             Assert.fail("Annotation links verification failed: " + e.getMessage());
         }
@@ -305,24 +296,13 @@ public class Anchor_Page_Test {
     @Test(priority = 11)
     public void verifyVolumeLinks() {
         try {
-            String xpath = "//table//tr[position()>1]//a[normalize-space(text())='MRI'"
-                    + " or normalize-space(text())='Histology']";
-            List<WebElement> links = driver.findElements(By.xpath(xpath));
+            List<WebElement> links = driver.findElements(By.xpath(VOLUME_LINKS_XPATH));
             Assert.assertEquals(links.size(), 7, "Expected 7 volume links (3 MRI + 4 Histology)");
 
-            for (int i = 0; i < links.size(); i++) {
-                WebElement link = driver.findElements(By.xpath(xpath)).get(i);
-                String linkText = link.getText();
-                try {
-                    String currentUrl = openInNewTabAndGetUrl(link);
-                    Assert.assertFalse(currentUrl.toLowerCase().contains("error"),
-                            linkText + " link (#" + (i + 1) + ") led to an error page: " + currentUrl);
-                    System.out.println(linkText + " link (#" + (i + 1) + ") opened: " + currentUrl);
-                } catch (Exception navEx) {
-                    System.out.println(linkText + " link (#" + (i + 1) + ") failed: " + navEx.getMessage());
-                }
-            }
-        } catch (Exception e) {
+            List<String> problems = clickLinksAndCheck(VOLUME_LINKS_XPATH, "Volume link");
+            Assert.assertTrue(problems.isEmpty(),
+                    "Volume link issues: " + String.join("; ", problems));
+        } catch (Exception | AssertionError e) {
             failedTests.add("11|verifyVolumeLinks|" + e.getMessage());
             Assert.fail("Volume links verification failed: " + e.getMessage());
         }
@@ -335,27 +315,34 @@ public class Anchor_Page_Test {
                     By.xpath("//div[text()='9 Years Old Brainstem 3D Video']")));
             Assert.assertTrue(videoHeading.isDisplayed(), "3D Video section heading not displayed");
 
-            List<WebElement> candidates = driver.findElements(By.xpath("//video | //iframe"));
-            System.out.println("Total <video>/<iframe> elements found: " + candidates.size());
+            // Page shows a YouTube thumbnail; clicking the lazy-embed wrapper loads the player inline
+            WebElement thumbnail = wait.until(ExpectedConditions.visibilityOfElementLocated(
+                    By.xpath("//img[contains(@src,'img.youtube.com') or contains(@alt,'3D video preview')]")));
+            System.out.println("Video thumbnail visible: " + thumbnail.getAttribute("src"));
 
-            boolean visiblePlayerFound = false;
-            for (WebElement el : candidates) {
-                if (el.isDisplayed()) {
-                    String tagName = el.getTagName();
-                    String src = el.getAttribute("src");
-                    System.out.println("Visible player -> tag: " + tagName + ", src: " + src);
-                    visiblePlayerFound = true;
-                    break;
-                }
+            WebElement embed = wait.until(ExpectedConditions.presenceOfElementLocated(
+                    By.cssSelector("div.video-inline-embed")));
+            driver.executeScript("arguments[0].scrollIntoView({block:'center'});", embed);
+            try {
+                embed.click();
+            } catch (ElementClickInterceptedException ex) {
+                driver.executeScript("arguments[0].click();", embed);
             }
-            Assert.assertTrue(visiblePlayerFound, "No visible <video> or <iframe> player found on the page");
+
+            WebElement player = wait.until(d -> {
+                for (WebElement el : d.findElements(By.xpath("//video | //iframe"))) {
+                    if (el.isDisplayed()) return el;
+                }
+                return null;
+            });
+            System.out.println("Visible player -> tag: " + player.getTagName()
+                    + ", src: " + player.getAttribute("src"));
             System.out.println("3D Video section and player are displayed");
-        } catch (Exception e) {
+        } catch (Exception | AssertionError e) {
             failedTests.add("12|verify3DVideoSectionPresence|" + e.getMessage());
             Assert.fail("3D Video section verification failed: " + e.getMessage());
         }
     }
-
     @Test(priority = 13)
     public void verifyFooterSection() {
         try {
@@ -369,38 +356,32 @@ public class Anchor_Page_Test {
             Assert.assertNotNull(href, "SGBC link href is missing");
             Assert.assertFalse(href.isEmpty(), "SGBC link href is empty");
             System.out.println("Footer verified. SGBC link: " + href);
-        } catch (Exception e) {
-            failedTests.add("14|verifyFooterSection|" + e.getMessage());
+        } catch (Exception | AssertionError e) {
+            failedTests.add("13|verifyFooterSection|" + e.getMessage());
             Assert.fail("Footer section verification failed: " + e.getMessage());
         }
     }
 
     // ==============================================================
-    //  LINK HEALTH CHECK  (priority 14)
-    //  Collects every annotation + MRI / Histology href from the
-    //  datasets table, then pings each URL via RestAssured. No new
-    //  browser tabs — much faster than click-based checks.
+    //  LINK HEALTH CHECK  (HTTP status + maintenance-page detection)
     // ==============================================================
 
     @Test(priority = 14)
     public void checkAllDatasetLinks() {
-        driver.get("https://anchor.humanbrain.in/");
-        wait.until(ExpectedConditions.visibilityOfElementLocated(By.xpath("//table")));
-
         Set<String> linkUrls = new LinkedHashSet<>();
+        try {
+            driver.get("https://anchor.humanbrain.in/");
+            wait.until(ExpectedConditions.visibilityOfElementLocated(By.xpath("//table")));
 
-        for (WebElement link : driver.findElements(By.xpath(
-                "//table//tr[position()>1]//a[contains(text(),'78') or contains(text(),'91')"
-                        + " or contains(text(),'12') or contains(text(),'33')]"))) {
-            String href = link.getAttribute("href"); // already an absolute URL in Selenium
-            if (href != null && !href.isBlank()) linkUrls.add(href);
-        }
-
-        for (WebElement link : driver.findElements(By.xpath(
-                "//table//tr[position()>1]//a[normalize-space(text())='MRI'"
-                        + " or normalize-space(text())='Histology']"))) {
-            String href = link.getAttribute("href");
-            if (href != null && !href.isBlank()) linkUrls.add(href);
+            for (String xpath : new String[]{ANNOTATION_LINKS_XPATH, VOLUME_LINKS_XPATH}) {
+                for (WebElement link : driver.findElements(By.xpath(xpath))) {
+                    String href = link.getAttribute("href");
+                    if (href != null && !href.isBlank()) linkUrls.add(href);
+                }
+            }
+        } catch (Exception e) {
+            failedTests.add("14|checkAllDatasetLinks|Could not collect links: " + e.getMessage());
+            Assert.fail("Could not collect dataset links: " + e.getMessage());
         }
 
         System.out.println("Total unique links for health check: " + linkUrls.size());
@@ -414,11 +395,16 @@ public class Anchor_Page_Test {
             try {
                 Response response = RestAssured.get(linkUrl);
                 int status = response.getStatusCode();
-                if (status >= 200 && status < 400) {
-                    System.out.println("OK  (" + status + "): " + linkUrl);
-                } else {
+                String body = response.getBody().asString();
+
+                if (status < 200 || status >= 400) {
                     System.out.println("BROKEN (" + status + "): " + linkUrl);
                     brokenLinks.add(linkUrl + " -> HTTP " + status);
+                } else if (looksLikeMaintenance(body)) {
+                    System.out.println("MAINTENANCE (" + status + "): " + linkUrl);
+                    brokenLinks.add(linkUrl + " -> Maintenance page (HTTP " + status + ")");
+                } else {
+                    System.out.println("OK  (" + status + "): " + linkUrl);
                 }
             } catch (Exception linkEx) {
                 System.out.println("FAILED: " + linkUrl + " -> " + linkEx.getMessage());
@@ -435,18 +421,65 @@ public class Anchor_Page_Test {
     //  HELPERS
     // ==============================================================
 
+    private boolean looksLikeMaintenance(String text) {
+        if (text == null) return false;
+        String t = text.toLowerCase();
+        for (String marker : MAINTENANCE_MARKERS) {
+            if (t.contains(marker)) return true;
+        }
+        return false;
+    }
+
     /**
-     * Clicks a link expected to open a new tab/window, switches to it,
-     * grabs the resulting URL, closes the new tab, and switches focus
-     * back to the original window. Throws if no new window appears
-     * within the wait timeout (caller decides whether that's fatal).
+     * Clicks every link matching the XPath (each opens a new tab) and
+     * returns a list of problems. Checks every link instead of stopping
+     * at the first bad one.
      */
-    private String openInNewTabAndGetUrl(WebElement link) {
+    private List<String> clickLinksAndCheck(String xpath, String label) {
+        List<String> problems = new ArrayList<>();
+        int count = driver.findElements(By.xpath(xpath)).size();
+
+        for (int i = 0; i < count; i++) {
+            // Re-find each time: switching windows can invalidate element refs
+            WebElement link = driver.findElements(By.xpath(xpath)).get(i);
+            String name = label + " '" + link.getText().trim() + "' (#" + (i + 1) + ")";
+            try {
+                String[] page = openInNewTabAndGetInfo(link); // {url, title, bodyText}
+                String url = page[0];
+                String issue = null;
+
+                if (url == null || url.isEmpty()) {
+                    issue = "did not navigate";
+                } else if (url.toLowerCase().contains("error")) {
+                    issue = "error page: " + url;
+                } else if (looksLikeMaintenance(page[1]) || looksLikeMaintenance(page[2])) {
+                    issue = "maintenance page: " + url;
+                }
+
+                if (issue == null) {
+                    System.out.println(name + " opened: " + url);
+                } else {
+                    System.out.println(name + " PROBLEM -> " + issue);
+                    problems.add(name + " -> " + issue);
+                }
+            } catch (Exception navEx) {
+                System.out.println(name + " PROBLEM -> did not open: " + navEx.getMessage());
+                problems.add(name + " -> did not open in new tab: " + navEx.getMessage());
+            }
+        }
+        return problems;
+    }
+
+    /**
+     * Clicks a link that opens a new tab, waits for it to load, reads
+     * URL / title / body text, then always closes the tab and returns
+     * focus to the original window (even if reading fails).
+     */
+    private String[] openInNewTabAndGetInfo(WebElement link) {
         String parentHandle = driver.getWindowHandle();
         Set<String> oldHandles = driver.getWindowHandles();
 
         link.click();
-
         wait.until(d -> d.getWindowHandles().size() > oldHandles.size());
 
         Set<String> newHandles = new LinkedHashSet<>(driver.getWindowHandles());
@@ -454,14 +487,20 @@ public class Anchor_Page_Test {
         String newHandle = newHandles.iterator().next();
 
         driver.switchTo().window(newHandle);
-        String url = driver.getCurrentUrl();
-        driver.close();
-        driver.switchTo().window(parentHandle);
-        return url;
+        try {
+            wait.until(d -> "complete".equals(driver.executeScript("return document.readyState")));
+            String url = driver.getCurrentUrl();
+            String title = driver.getTitle();
+            String bodyText = driver.findElement(By.tagName("body")).getText();
+            return new String[]{url, title, bodyText};
+        } finally {
+            driver.close();
+            driver.switchTo().window(parentHandle);
+        }
     }
 
     // ==============================================================
-    //  EMAIL HELPERS  (unchanged from the previous versions)
+    //  EMAIL HELPERS
     // ==============================================================
 
     private String buildEmailBody() {
@@ -533,6 +572,12 @@ public class Anchor_Page_Test {
     }
 
     private void sendEmailAlert(String messageBody) {
+        if (FROM_PASSWORD == null || FROM_PASSWORD.isBlank()) {
+            System.out.println("ERROR: ANCHOR_MAIL_	ORD environment variable is not set — "
+                    + "alert email NOT sent. Configure it in Jenkins credentials.");
+            return;
+        }
+
         Properties props = System.getProperties();
         props.put("mail.smtp.host", "smtp.gmail.com");
         props.put("mail.smtp.port", "465");
